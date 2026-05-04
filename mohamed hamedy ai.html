@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mohamed Hamdy AI</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #e7dfec; color: #26254f; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .chat-container { width: 100%; max-width: 800px; height: 90vh; background: #ffffff; display: flex; flex-direction: column; box-shadow: 0 0 30px rgba(0,0,0,0.8); border-radius: 15px; overflow: hidden; border: 1px solid #2a2a2e; }
+        header { background: #e7dfec; color: #26254f; padding: 15px; text-align: center; border-bottom: 3px solid #fbbc05; }
+        #chat { flex: 1; padding: 20px; overflow-y: auto; background: #ffffff; display: flex; flex-direction: column; gap: 12px; }
+        .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.5; font-size: 15px; }
+        .user-msg { align-self: flex-end; background: #232327; color: white; border-bottom-right-radius: 2px; }
+        .ai-msg { align-self: flex-start; background: #232327; color: #fff; border: 1px solid #333; border-bottom-left-radius: 2px; }
+        .input-area { padding: 15px; background: #e7dfec; border-top: 1px solid #2a2a2e; display: flex; gap: 10px; }
+        textarea { flex: 1; background: #1c1c1f; border: 1px solid #333; color: white; border-radius: 8px; padding: 10px; resize: none; outline: none; font-family: inherit; }
+        button { background: #1a73e8; color: white; border: none; padding: 0 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:disabled { background: #cccccc; cursor: not-allowed; }
+        strong { color: #fbbc05; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <header>
+        <h2>Mohamed Hamdy AI</h2>
+        <p style="margin:0; font-size:12px; opacity:0.8;"></p>
+    </header>
+    <div id="chat">
+        <div class="msg ai-msg"><strong>Mohamed Hamdy:</strong> Ask your question, Ya Kharbout.</div>
+    </div>
+    <div class="input-area">
+        <textarea id="userInput" placeholder="Ask Mohamed Hamdy..." rows="1"></textarea>
+        <button id="sendBtn">SEND</button>
+    </div>
+</div>
+
+<script>
+const API_KEY = "AIzaSyCrYJ5x-nHyS73GPRS993Y7zu5BcSM862A"; 
+
+// FIXED: Using the Gemini 2.5 Flash stable model (v1 endpoint)
+const MODEL_URL = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=" + API_KEY;
+
+function formatAIText(text) {
+    if (!text) return "";
+    return text
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.*?)\*/g, "<i>$1</i>")
+        .replace(/^- (.*)/gm, "• $1")
+        .replace(/\n/g, "<br>");
+}
+
+async function sendMessage() {
+    const input = document.getElementById("userInput");
+    const chat = document.getElementById("chat");
+    const btn = document.getElementById("sendBtn");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    btn.disabled = true;
+    chat.innerHTML += `<div class="msg user-msg">${message}</div>`;
+    input.value = "";
+    chat.scrollTop = chat.scrollHeight;
+
+    const aiDiv = document.createElement("div");
+    aiDiv.className = "msg ai-msg";
+    // Your custom wait message
+    aiDiv.innerHTML = "<strong>Mohamed Hamdy:</strong> <i>Wait Ya Sarboot Aat3 nfsi y3ni ro7i ya ba2ara sobi 7leeb sobi 7leeb...</i>";
+    chat.appendChild(aiDiv);
+
+    try {
+        const response = await fetch(MODEL_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                contents: [{ 
+                    parts: [{ text: "You are Mohamed Hamdy, a sarcastic Egyptian Chemistry teacher for IGCSE. Call user 'Kharbout'. Speak English but use Arabic quotes. If a list or process is explained, end with 'Then boil the خرشوف boiling جيدا then serve it باردا'. USER: " + message }] 
+                }]
+            })
+        });
+
+        const data = await response.json();
+        
+        if (data.error) {
+            aiDiv.innerHTML = "<strong>Mohamed Hamdy:</strong> ELWA7D MA FE M5 ROO7 DLW2TY";
+        } else {
+            const reply = data.candidates[0].content.parts[0].text;
+            // Fixed the innerHTML to keep the label
+            aiDiv.innerHTML = "<strong>Mohamed Hamdy:</strong><br>" + formatAIText(reply);
+        }
+    } catch (err) {
+        aiDiv.innerHTML = "<strong>Mohamed Hamdy:</strong> ELWA7D MA FE M5 ROO7 DLW2TY";
+    }
+    
+    btn.disabled = false;
+    chat.scrollTop = chat.scrollHeight;
+}
+
+document.getElementById("sendBtn").onclick = sendMessage;
+document.getElementById("userInput").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+};
+</script>
+
+</body>
+</html>
